@@ -319,12 +319,13 @@ export default function App() {
   const canSell = user.role !== "finance";
   const canFinance = user.role !== "sales";
   const canManage = ["admin", "manager"].includes(user.role);
-  const filtered = (values: string[]) =>
-    values
-      .flatMap((value) => [value, t(value)])
-      .join(" ")
-      .toLowerCase()
-      .includes(search.toLowerCase());
+  const filtered = (values: string[]) => {
+    const query = search.toLowerCase();
+    return (
+      values.join(" ").toLowerCase().includes(query) ||
+      values.map((value) => t(value)).join(" ").toLowerCase().includes(query)
+    );
+  };
   const fmt = (amount: string | number) =>
     `${store.settings.currency} ${Number(amount).toLocaleString("en-US", { minimumFractionDigits: store.settings.decimals, maximumFractionDigits: store.settings.decimals })}`;
   const clientName = (id: number | null) =>
