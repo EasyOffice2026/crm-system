@@ -308,7 +308,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const t = useCallback(
     (value: string) => {
       if (lang === "en") return value;
-      return AR[value] ?? value;
+      return Object.hasOwn(AR, value) ? AR[value] : value;
     },
     [lang],
   );
