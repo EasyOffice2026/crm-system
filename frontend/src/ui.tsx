@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { ArrowUpRight, Loader2, X } from "lucide-react";
 import { errorMessage } from "./api";
+import { useI18n } from "./i18n";
 
 export function Badge({
   children,
@@ -10,7 +11,9 @@ export function Badge({
   children: ReactNode;
   tone?: string;
 }) {
-  return <span className={`badge ${tone}`}>{children}</span>;
+  const { t } = useI18n();
+  const content = typeof children === "string" ? t(children) : children;
+  return <span className={`badge ${tone}`}>{content}</span>;
 }
 export function Empty({
   title = "Nothing here yet",
@@ -19,11 +22,12 @@ export function Empty({
   title?: string;
   detail?: string;
 }) {
+  const { t } = useI18n();
   return (
     <div className="empty">
       <span className="empty-icon">✦</span>
-      <h3>{title}</h3>
-      <p>{detail}</p>
+      <h3>{t(title)}</h3>
+      <p>{t(detail)}</p>
     </div>
   );
 }
@@ -36,9 +40,10 @@ export function Field({
   children: ReactNode;
   full?: boolean;
 }) {
+  const { t } = useI18n();
   return (
     <label className={`field ${full ? "full" : ""}`}>
-      <span>{label}</span>
+      <span>{t(label)}</span>
       {children}
     </label>
   );
@@ -54,16 +59,17 @@ export function Stat({
   hint: string;
   icon: ReactNode;
 }) {
+  const { t } = useI18n();
   return (
     <article className="stat">
       <div className="stat-top">
-        <span>{label}</span>
+        <span>{t(label)}</span>
         <div className="stat-icon">{icon}</div>
       </div>
       <strong>{value}</strong>
       <div className="stat-hint">
         <ArrowUpRight size={14} />
-        {hint}
+        {t(hint)}
       </div>
     </article>
   );
@@ -85,6 +91,7 @@ export function Modal({
   submitLabel?: string;
   wide?: boolean;
 }) {
+  const { t } = useI18n();
   const ref = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -140,18 +147,18 @@ export function Modal({
         ref={ref}
         role="dialog"
         aria-modal="true"
-        aria-label={title}
+        aria-label={t(title)}
         className={`modal ${wide ? "wide" : ""}`}
       >
         <header>
           <div>
-            <h2>{title}</h2>
-            {subtitle && <p>{subtitle}</p>}
+            <h2>{t(title)}</h2>
+            {subtitle && <p>{t(subtitle)}</p>}
           </div>
           <button
             type="button"
             className="icon-button"
-            aria-label="Close dialog"
+            aria-label={t("Close dialog")}
             disabled={busy}
             onClick={close}
           >
@@ -177,11 +184,11 @@ export function Modal({
                 disabled={busy}
                 onClick={close}
               >
-                Cancel
+                {t("Cancel")}
               </button>
               <button className="button" disabled={busy}>
                 {busy && <Loader2 className="spin" size={16} />}
-                {busy ? "Saving…" : submitLabel}
+                {busy ? t("Saving…") : t(submitLabel)}
               </button>
             </footer>
           )}

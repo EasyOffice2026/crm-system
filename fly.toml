@@ -1,0 +1,38 @@
+# Standalone production deployment for Nexera CRM (crm.nexerakw.com)
+app = "nexera-crm-system"
+primary_region = "sin"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  CRM_ENV = "production"
+  CRM_TENANCY = "single"
+  CRM_DATABASE_URL = "sqlite:////data/db/crm.db"
+  CRM_UPLOAD_DIR = "/data/uploads"
+  CRM_PUBLIC_ORIGIN = "https://nexera-crm-system.fly.dev,https://crm.nexerakw.com"
+  CRM_ACCOUNTING_WORKER_ENABLED = "false"
+  CRM_PROVIDER_WORKER_ENABLED = "false"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "20s"
+    interval = "30s"
+    timeout = "5s"
+    method = "GET"
+    path = "/api/health"
+
+[[mounts]]
+  source = "crm_data"
+  destination = "/data"
+
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  memory = "512mb"

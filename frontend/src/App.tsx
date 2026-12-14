@@ -17,6 +17,7 @@ import {
   Download,
   FileCheck2,
   FileText,
+  Globe,
   LayoutDashboard,
   ListTodo,
   Loader2,
@@ -44,6 +45,7 @@ import {
   UserForm,
 } from "./forms";
 import { Badge, Empty, Field, Modal, Stat } from "./ui";
+import { useI18n } from "./i18n";
 import type {
   AccountingInfo,
   Activity,
@@ -153,7 +155,9 @@ function Table({
         <thead>
           <tr>
             {headers.map((header) => (
-              <th key={header}>{header}</th>
+              <th key={header}>
+                <Tr text={header} />
+              </th>
             ))}
           </tr>
         </thead>
@@ -163,7 +167,13 @@ function Table({
   );
 }
 
+function Tr({ text: label }: { text: string }) {
+  const { t } = useI18n();
+  return <>{t(label)}</>;
+}
+
 export default function App() {
+  const { lang, toggleLang, t } = useI18n();
   const [user, setUser] = useState<User | null>(null);
   const [store, setStore] = useState<Store | null>(null);
   const [booting, setBooting] = useState(true);
@@ -212,7 +222,7 @@ export default function App() {
         : Promise.resolve([] as Payment[]),
       Promise.all([
         api<Settings>("/settings"),
-        api<Pick<Settings, "hosted" | "manual_ledger_kinds">>("/workspace"),
+        api<Pick<Settings, "hosted" | "accounting_enabled" | "manual_ledger_kinds">>("/workspace"),
       ]).then(([values, mode]) => ({ ...values, ...mode })),
       api<Dashboard>("/dashboard"),
     ]);
@@ -309,8 +319,13 @@ export default function App() {
   const canSell = user.role !== "finance";
   const canFinance = user.role !== "sales";
   const canManage = ["admin", "manager"].includes(user.role);
-  const filtered = (values: string[]) =>
-    values.join(" ").toLowerCase().includes(search.toLowerCase());
+  const filtered = (values: string[]) => {
+    const query = search.toLowerCase();
+    return (
+      values.join(" ").toLowerCase().includes(query) ||
+      values.map((value) => t(value)).join(" ").toLowerCase().includes(query)
+    );
+  };
   const fmt = (amount: string | number) =>
     `${store.settings.currency} ${Number(amount).toLocaleString("en-US", { minimumFractionDigits: store.settings.decimals, maximumFractionDigits: store.settings.decimals })}`;
   const clientName = (id: number | null) =>
@@ -357,11 +372,11 @@ export default function App() {
           </div>
           <div>
             <strong>nexera</strong>
-            <small>BUSINESS CRM</small>
+            <small>{t("BUSINESS CRM")}</small>
           </div>
           <button
             className="icon-button mobile-close"
-            aria-label="Close navigation"
+            aria-label={t("Close navigation")}
             onClick={() => setMobile(false)}
           >
             <X size={20} />
@@ -377,8 +392,8 @@ export default function App() {
             </strong>
             <small>
               {store.settings.company.includes("Demo")
-                ? "Demo workspace"
-                : "Business workspace"}
+                ? t("Demo workspace")
+                : t("Business workspace")}
             </small>
           </div>
         </div>
@@ -386,17 +401,21 @@ export default function App() {
           {nav
             .filter(
               (item) =>
-                canFinance || !["Reports", "Accounting"].includes(item.name),
+                (item.name !== "Accounting" ||
+                  store.settings.accounting_enabled !== false) &&
+                (canFinance || !["Reports", "Accounting"].includes(item.name)),
             )
             .map((item) => (
               <div key={item.name}>
-                {item.group && <div className="nav-group">{item.group}</div>}
+                {item.group && (
+                  <div className="nav-group">{t(item.group)}</div>
+                )}
                 <button
                   className={`nav-item ${page === item.name ? "active" : ""}`}
                   onClick={() => navigate(item.name)}
                 >
                   <item.icon size={18} />
-                  <span>{item.name}</span>
+                  <span>{t(item.name)}</span>
                   {item.name === "Approvals" &&
                     store.dashboard.pending_approvals > 0 && (
                       <b>{store.dashboard.pending_approvals}</b>
@@ -415,15 +434,15 @@ export default function App() {
               <TrendingUp size={18} />
             </span>
             <strong>
-              Good relationships.
+              {t("Good relationships.")}
               <br />
-              Better business.
+              {t("Better business.")}
             </strong>
-            <p>Your next opportunity starts with a follow-up.</p>
+            <p>{t("Your next opportunity starts with a follow-up.")}</p>
           </div>
           <button
             className="profile"
-            title="Sign out"
+            title={t("Sign out")}
             onClick={() => {
               void api("/auth/logout", "POST")
                 .then(() => {
@@ -439,7 +458,7 @@ export default function App() {
             <span className="avatar">{initials(user.name)}</span>
             <span>
               <strong>{user.name}</strong>
-              <small>{user.role}</small>
+              <small>{t(user.role)}</small>
             </span>
             <LogOut size={17} />
           </button>
@@ -453,29 +472,38 @@ export default function App() {
           <div className="breadcrumb">
             <button
               className="icon-button mobile-menu"
-              aria-label="Open navigation"
+              aria-label={t("Open navigation")}
               onClick={() => setMobile(true)}
             >
               <Menu size={21} />
             </button>
-            <span>Workspace</span>
-            <ChevronRight size={14} />
-            <strong>{page}</strong>
+            <span>{t("Workspace")}</span>
+            <ChevronRight size={14} className="rtl-flip" />
+            <strong>{t(page)}</strong>
           </div>
           <div className="topbar-actions">
             <div className="top-search">
               <Search size={16} />
               <input
-                aria-label="Search current page"
-                placeholder="Search this page…"
+                aria-label={t("Search current page")}
+                placeholder={t("Search this page…")}
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
               />
               <kbd>⌕</kbd>
             </div>
             <button
+              type="button"
+              className="lang-toggle"
+              aria-label={lang === "en" ? "Switch to Arabic" : "Switch to English"}
+              onClick={toggleLang}
+            >
+              <Globe size={15} />
+              <span>{lang === "en" ? "العربية" : "English"}</span>
+            </button>
+            <button
               className="icon-button"
-              aria-label="Refresh workspace"
+              aria-label={t("Refresh workspace")}
               disabled={busy}
               onClick={() =>
                 void refresh().catch((error) =>
@@ -499,14 +527,16 @@ export default function App() {
         <main>
           <div className="page-heading">
             <div>
-              <div className="eyebrow">YOUR BUSINESS, CONNECTED</div>
+              <div className="eyebrow">{t("YOUR BUSINESS, CONNECTED")}</div>
               <h1>
                 {page === "Dashboard"
-                  ? `Welcome back, ${user.name.split(" ")[0]}`
-                  : page}
+                  ? lang === "ar"
+                    ? `مرحباً بعودتك، ${user.name.split(" ")[0]}`
+                    : `Welcome back, ${user.name.split(" ")[0]}`
+                  : t(page)}
                 <span className="heading-dot">.</span>
               </h1>
-              <p>{descriptions[page]}</p>
+              <p>{t(descriptions[page])}</p>
             </div>
             <div className="heading-actions">
               {page === "Dashboard" && (
@@ -521,7 +551,7 @@ export default function App() {
                   onClick={() => setDialog({ type: "customer" })}
                 >
                   <Plus size={17} />
-                  New customer
+                  {t("New customer")}
                 </button>
               )}
               {page === "Sales pipeline" && canSell && (
@@ -530,7 +560,7 @@ export default function App() {
                   onClick={() => setDialog({ type: "opportunity" })}
                 >
                   <Plus size={17} />
-                  New opportunity
+                  {t("New opportunity")}
                 </button>
               )}
               {page === "Follow-ups" && canSell && (
@@ -539,7 +569,7 @@ export default function App() {
                   onClick={() => setDialog({ type: "task" })}
                 >
                   <Plus size={17} />
-                  Schedule follow-up
+                  {t("New follow-up")}
                 </button>
               )}
               {["Dashboard", "Quotes"].includes(page) && canSell && (
@@ -548,7 +578,7 @@ export default function App() {
                   onClick={() => setDialog({ type: "document", kind: "quote" })}
                 >
                   <Plus size={17} />
-                  New quote
+                  {t("New quote")}
                 </button>
               )}
               {page === "Invoices" && canFinance && (
@@ -559,7 +589,7 @@ export default function App() {
                   }
                 >
                   <Plus size={17} />
-                  New invoice
+                  {t("New invoice")}
                 </button>
               )}
               {page === "Customer accounts" && canFinance && (
@@ -1835,6 +1865,7 @@ function RevisionHistory({
 }
 
 function Login({ onLogin }: { onLogin: (user: User) => Promise<void> }) {
+  const { lang, toggleLang, t } = useI18n();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [invite, setInvite] = useState(
@@ -1879,32 +1910,33 @@ function Login({ onLogin }: { onLogin: (user: User) => Promise<void> }) {
           </div>
           <div>
             <strong>nexera</strong>
-            <small>BUSINESS CRM</small>
+            <small>{t("BUSINESS CRM")}</small>
           </div>
         </div>
         <div className="login-copy">
-          <span className="eyebrow">YOUR BUSINESS, CONNECTED</span>
+          <span className="eyebrow">{t("YOUR BUSINESS, CONNECTED")}</span>
           <h1>
-            Good relationships.
+            {t("Good relationships.")}
             <br />
-            Great possibilities.
+            {t("Great possibilities.")}
           </h1>
           <p>
-            A calmer way to manage your customers, grow your sales and stay on
-            top of every account.
+            {t(
+              "A calmer way to manage your customers, grow your sales and stay on top of every account.",
+            )}
           </p>
           <div className="login-features">
             <span>
               <Users size={18} />
-              Customers
+              {t("Customers")}
             </span>
             <span>
               <TrendingUp size={18} />
-              Sales
+              {t("Sales")}
             </span>
             <span>
               <BookOpen size={18} />
-              Accounts
+              {t("Accounts")}
             </span>
           </div>
         </div>
@@ -1914,19 +1946,33 @@ function Login({ onLogin }: { onLogin: (user: User) => Promise<void> }) {
           <div />
         </div>
         <small className="login-footer">
-          One workspace. Your whole customer journey.
+          {t("One workspace. Your whole customer journey.")}
         </small>
       </div>
       <div className="login-form-wrap">
         <form className="login-form" onSubmit={submit}>
-          <div className="login-icon">
-            <Building2 size={24} />
+          <div className="login-top-row">
+            <div className="login-icon">
+              <Building2 size={24} />
+            </div>
+            <button
+              type="button"
+              className="lang-toggle"
+              onClick={toggleLang}
+            >
+              <Globe size={15} />
+              <span>{lang === "en" ? "العربية" : "English"}</span>
+            </button>
           </div>
-          <h2>{invite ? "Set your password" : "Welcome to your workspace"}</h2>
+          <h2>
+            {invite ? t("Set your password") : t("Welcome to your workspace")}
+          </h2>
           <p>
             {invite
-              ? "Choose a password of at least 12 characters to activate your account."
-              : "Sign in to pick up where you left off."}
+              ? t(
+                  "Choose a password of at least 12 characters to activate your account.",
+                )
+              : t("Sign in to pick up where you left off.")}
           </p>
           {notice && (
             <div className="info-strip" role="status">
@@ -1952,7 +1998,7 @@ function Login({ onLogin }: { onLogin: (user: User) => Promise<void> }) {
               minLength={invite ? 12 : undefined}
               autoComplete={invite ? "new-password" : "current-password"}
               placeholder={
-                invite ? "At least 12 characters" : "Enter your password"
+                invite ? t("At least 12 characters") : t("Enter your password")
               }
             />
           </Field>
@@ -1976,13 +2022,17 @@ function Login({ onLogin }: { onLogin: (user: User) => Promise<void> }) {
             {busy ? (
               <Loader2 className="spin" size={17} />
             ) : (
-              <ArrowRight size={17} />
+              <ArrowRight size={17} className="rtl-flip" />
             )}
-            {busy ? "Please wait…" : invite ? "Set password" : "Sign in"}
+            {busy
+              ? t("Please wait…")
+              : invite
+                ? t("Set password")
+                : t("Sign in")}
           </button>
           <div className="login-note">
             <ShieldCheck size={15} />
-            Your workspace is protected with role-based access.
+            {t("Your workspace is protected with role-based access.")}
           </div>
         </form>
       </div>

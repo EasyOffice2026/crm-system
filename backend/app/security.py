@@ -79,10 +79,14 @@ def write_guard(request: Request, db: Db) -> None:
         workspace = getattr(request.state, "workspace", None)
         if workspace is None:
             raise HTTPException(404, "Workspace not found")
-        public_origin = workspace.origin
+        allowed_origins = {workspace.origin.rstrip("/")}
     else:
-        public_origin = os.environ.get("CRM_PUBLIC_ORIGIN") or str(request.base_url)
-    if origin and origin.rstrip("/") != public_origin.rstrip("/"):
+        raw_origins = os.environ.get("CRM_PUBLIC_ORIGIN")
+        if raw_origins:
+            allowed_origins = {item.strip().rstrip("/") for item in raw_origins.split(",") if item.strip()}
+        else:
+            allowed_origins = {str(request.base_url).rstrip("/")}
+    if origin and origin.rstrip("/") not in allowed_origins:
         raise HTTPException(403, "Cross-origin writes are not allowed")
     if request.headers.get("sec-fetch-site") == "cross-site":
         raise HTTPException(403, "Cross-site writes are not allowed")
