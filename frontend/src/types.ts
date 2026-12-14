@@ -131,6 +131,7 @@ export interface Settings {
   discount_threshold: string;
   number_prefixes: Record<DocumentKind, string>;
   hosted?: boolean;
+  accounting_enabled?: boolean;
   manual_ledger_kinds?: string[];
 }
 export interface Activity {

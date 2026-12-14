@@ -319,7 +319,12 @@ def get_settings(db: Db, user: Actor) -> dict[str, object]:
 
 @api.get("/workspace")
 def workspace_mode(user: Actor) -> dict[str, object]:
-    return {"hosted": hosted(), "manual_ledger_kinds": sorted(HOSTED_MANUAL_KINDS) if hosted() else []}
+    accounting_enabled = hosted() or bool(os.environ.get("CRM_ERP_URL") and os.environ.get("CRM_ERP_TOKEN"))
+    return {
+        "hosted": hosted(),
+        "accounting_enabled": accounting_enabled,
+        "manual_ledger_kinds": sorted(HOSTED_MANUAL_KINDS) if hosted() else [],
+    }
 
 
 @api.get("/accounting/connection")
