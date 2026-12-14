@@ -320,7 +320,11 @@ export default function App() {
   const canFinance = user.role !== "sales";
   const canManage = ["admin", "manager"].includes(user.role);
   const filtered = (values: string[]) =>
-    values.join(" ").toLowerCase().includes(search.toLowerCase());
+    values
+      .flatMap((value) => [value, t(value)])
+      .join(" ")
+      .toLowerCase()
+      .includes(search.toLowerCase());
   const fmt = (amount: string | number) =>
     `${store.settings.currency} ${Number(amount).toLocaleString("en-US", { minimumFractionDigits: store.settings.decimals, maximumFractionDigits: store.settings.decimals })}`;
   const clientName = (id: number | null) =>
